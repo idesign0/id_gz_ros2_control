@@ -36,6 +36,13 @@ if("$ENV{GZ_VERSION}" STREQUAL "harmonic")
   set(GZ_PLUGIN gz-plugin${GZ_PLUGIN_VER}::register)
   set(GZ_SIM gz-sim${GZ_SIM_VER}::core)
   add_definitions(-DGZ_HEADERS)
+  # add_definitions() is directory-scoped and build-time only, so it never reaches anyone who
+  # installs this package and includes gz_system_interface.hpp. That header picks between
+  # gz/sim/System.hh and ignition/gazebo/System.hh on exactly this macro, so every consumer fell
+  # into the ignition branch and failed with "'ignition/gazebo/System.hh' file not found" on a
+  # prefix that carries gz rather than Fortress. Exporting it makes the installed headers describe
+  # the build they were actually configured for.
+  set(GZ_ROS2_CONTROL_EXPORT_DEFINITIONS -DGZ_HEADERS)
 else()
   find_package(ignition-gazebo6 REQUIRED)
   set(GZ_SIM_VER ${ignition-gazebo6_VERSION_MAJOR})
@@ -121,6 +128,7 @@ if(BUILD_TESTING)
   ament_lint_auto_find_test_dependencies()
 endif()
 
+ament_export_definitions(${GZ_ROS2_CONTROL_EXPORT_DEFINITIONS})
 ament_export_include_directories(include)
 ament_export_libraries(${PROJECT_NAME}-system gz_hardware_plugins)
 ament_export_libraries(ign_ros2_control-system gz_hardware_plugins)
